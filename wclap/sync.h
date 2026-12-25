@@ -7,7 +7,7 @@
         settings  both           JSON: what changed of getSettings(). To the module also "learn": the parameter that waits for
                                  a controller ("" for none), back "learned": the controller that came,
                                  and "path": the cartridge's file
-        file      both           a file of the user's folder: u32 path length, path, contents. Empty contents delete it.
+        file      both           a file of the user's folder (settings, cartridges and profiles), see wclap_juce/file_sync.h
         filesDone module -> UI   all of the user's files were sent
 */
 
@@ -17,6 +17,7 @@
 #include "midi/MidiCCHandler.h"
 #include "parameter/Model.h"
 
+#include <wclap_juce/file_sync.h>
 #include <wclap_juce/protocol.h>
 
 namespace dexed_sync
@@ -190,121 +191,4 @@ inline juce::var parseJson (const void* payload, size_t size)
     juce::JSON::parse (juce::String::fromUTF8 (static_cast<const char*> (payload), (int) size), result);
     return result;
 }
-
-//==============================================================================
-/** Keeps the user's folder (settings, cartridges and profiles) the same on both sides: the editor's file system lasts as long as its
-    page, the module's is on disk if the host gives it one. */
-class FileSync {
-  public:
-    using Send = std::function<void(const std::vector<uint8_t>&)>;
-    using Entry = std::pair<int64, int64>; // size, time
-
-    static File getRoot() { return DexedAudioProcessor::dexedAppDir; }
-
-    /** What is there now comes with the plugin and is not the user's, unless it changes. */
-    void setShipped() {
-      shipped_.clear();
-      shipped_ = list();
-    }
-
-    /** Every file of the user, by its path in the folder. */
-    std::map<std::string, Entry> list() const {
-      std::map<std::string, Entry> files;
-      for (const auto& found : RangedDirectoryIterator(getRoot(), true, "*", File::findFiles)) {
-        File file = found.getFile();
-        std::string path = file.getRelativePathFrom(getRoot()).toStdString();
-        Entry entry = { found.getFileSize(), found.getModificationTime().toMilliseconds() };
-        auto shipped = shipped_.find(path);
-        if (shipped == shipped_.end() || shipped->second != entry)
-          files[path] = entry;
-      }
-      for (auto& kept : kept_)
-        files[kept.first] = {};
-      return files;
-    }
-
-    MemoryBlock load(const std::string& path) const {
-      auto kept = kept_.find(path);
-      if (kept != kept_.end())
-        return kept->second;
-      MemoryBlock contents;
-      getRoot().getChildFile(String(path)).loadFileAsData(contents);
-      return contents;
-    }
-
-    /** Sends files until about max_bytes have gone out. Returns whether that was all. */
-    bool sendChanges(const Send& send, size_t max_bytes) {
-      std::map<std::string, Entry> now = list();
-      size_t sent = 0;
-      for (auto& [path, entry] : now) {
-        auto known = known_.find(path);
-        if (known != known_.end() && known->second == entry)
-          continue;
-        if (sent > max_bytes)
-          return false;
-
-        MemoryBlock contents = load(path);
-        sendFile(send, path, contents);
-        sent += contents.getSize();
-        known_[path] = entry;
-      }
-
-      for (auto it = known_.begin(); it != known_.end();) {
-        if (now.count(it->first) == 0) {
-          sendFile(send, it->first, {});
-          it = known_.erase(it);
-        }
-        else
-          ++it;
-      }
-      return true;
-    }
-
-    /** Everything counts as unsent again. */
-    void forget() { known_.clear(); }
-
-    void receive(const uint8_t* data, size_t size) {
-      juce::webclap::protocol::Reader reader(data, size);
-      uint32_t length = reader.get<uint32_t>();
-      if (!reader.ok || !reader.has(length))
-        return;
-
-      std::string path(reinterpret_cast<const char*>(reader.p), length);
-      File file = getRoot().getChildFile(String(path));
-      if (!file.isAChildOf(getRoot()))
-        return;
-
-      const uint8_t* contents = reader.p + length;
-      size_t contents_size = static_cast<size_t>(reader.end - contents);
-      if (contents_size == 0) {
-        file.deleteFile();
-        kept_.erase(path);
-        known_.erase(path);
-        return;
-      }
-
-      file.getParentDirectory().createDirectory();
-      if (file.replaceWithData(contents, contents_size))
-        known_[path] = { file.getSize(), file.getLastModificationTime().toMilliseconds() };
-      else {
-        kept_[path] = MemoryBlock(contents, contents_size); // a host without files: for as long as the plugin lives
-        known_[path] = {};
-      }
-    }
-
-  private:
-    static void sendFile(const Send& send, const std::string& path, const MemoryBlock& contents) {
-      std::vector<uint8_t> payload(sizeof(uint32_t));
-      uint32_t length = static_cast<uint32_t>(path.size());
-      std::memcpy(payload.data(), &length, sizeof(length));
-      payload.insert(payload.end(), path.begin(), path.end());
-      const uint8_t* bytes = static_cast<const uint8_t*>(contents.getData());
-      payload.insert(payload.end(), bytes, bytes + contents.getSize());
-      send(payload);
-    }
-
-    std::map<std::string, Entry> known_, shipped_;
-    std::map<std::string, MemoryBlock> kept_;
-};
-
 } // namespace dexed_sync

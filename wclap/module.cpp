@@ -123,7 +123,7 @@ private:
     int learned = -1;
     juce::NamedValueSet known; // of the settings, what the page has
     dexed_sync::Status sentStatus;
-    dexed_sync::FileSync files;
+    wclap_juce::FileSync files { DexedAudioProcessor::dexedAppDir };
 };
 } // namespace
 

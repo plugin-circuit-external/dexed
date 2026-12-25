@@ -39,7 +39,8 @@ struct App final : private juce::MidiKeyboardState::Listener
         setenv ("XDG_DATA_HOME", "/presets/.local/share", 1);
 
         processor = std::make_unique<DexedAudioProcessor>();
-        files.setShipped();
+        files = std::make_unique<wclap_juce::FileSync> (DexedAudioProcessor::dexedAppDir);
+        files->setShipped();
         processor->setPlayConfigDetails (0, 2, 48000.0, 512);
         processor->prepareToPlay (48000.0, 512); // the meters show nothing before that
 
@@ -79,10 +80,10 @@ struct App final : private juce::MidiKeyboardState::Listener
         sendEdits();
         bridge->flush(); // after the program: a value edited since then is newer
 
-        if (hasUserFiles && timeMs - lastFiles > 1000.0)
+        if (hasUserFiles && timeMs - lastFiles > 100.0)
         {
             lastFiles = timeMs;
-            files.sendChanges ([this] (const std::vector<uint8_t>& payload) { bridge->sendPluginFrame (dexed_sync::kFile, payload.data(), payload.size()); }, 4 << 20);
+            files->sendChanges ([this] (const std::vector<uint8_t>& payload) { bridge->sendPluginFrame (dexed_sync::kFile, payload.data(), payload.size()); }, 4 << 20);
         }
     }
 
@@ -131,10 +132,25 @@ private:
 
         if (const auto picked = processor->activeFileCartridge; picked.isAChildOf (folder) && picked.existsAsFile())
         {
-            auto target = DexedAudioProcessor::dexedCartDir.getChildFile (picked.getFileName()).withFileExtension (".syx");
-            if (target.exists() && ! target.hasIdenticalContentTo (picked))
-                target = target.getNonexistentSibling();
-            if (target.exists() || picked.copyFileTo (target))
+            // It never replaces another one: it gets a free name, or if the same one is already there, that is used
+            const auto others = DexedAudioProcessor::dexedCartDir.findChildFiles (juce::File::findFiles, false);
+            const auto name = picked.getFileNameWithoutExtension();
+            juce::File target;
+            auto isThere = false;
+            for (int number = 1; ! isThere; ++number)
+            {
+                // getChildFile() takes a name that starts with "~" for an absolute path
+                target = DexedAudioProcessor::dexedCartDir.getFullPathName() + "/" + name + (number > 1 ? " " + juce::String (number) : juce::String()) + ".syx";
+
+                // The host's file system may not tell upper from lower case
+                const auto* other = std::find_if (others.begin(), others.end(), [&] (const auto& file) { return file.getFileName().equalsIgnoreCase (target.getFileName()); });
+                if (other == others.end())
+                    break;
+                if (isThere = other->hasIdenticalContentTo (picked); isThere)
+                    target = *other;
+            }
+
+            if (isThere || picked.copyFileTo (target))
             {
                 processor->activeFileCartridge = target;
                 editor->refreshCartridges();
@@ -176,7 +192,7 @@ private:
                 knownSettings = dexed_sync::getSettings (*processor);
                 break;
             }
-            case dexed_sync::kFile: files.receive (payload, size); break;
+            case dexed_sync::kFile: files->receive (payload, size); break;
             case dexed_sync::kFilesDone: userFilesArrived(); break;
             default: break;
         }
@@ -242,7 +258,7 @@ private:
             bridge->sendMidi (juce::MidiMessage::noteOff (channel, note, velocity));
     }
 
-    dexed_sync::FileSync files;
+    std::unique_ptr<wclap_juce::FileSync> files;
     dexed_sync::SharedProgram knownProgram;
     juce::NamedValueSet knownSettings;
     juce::String knownLearning;

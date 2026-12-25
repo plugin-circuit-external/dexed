@@ -981,7 +981,7 @@ void ParamDialog::saveProfileToFile(const juce::String& name) {
     profileVt.addChild(tuningVt, -1, nullptr);
 
     auto xml = profileVt.createXml();
-    xml->writeTo(profileDir.getChildFile(name + ".xml"));
+    xml->writeTo(profileDir.getChildFile("./" + name + ".xml"));
     refreshProfileList();
 }
 
@@ -995,7 +995,7 @@ void ParamDialog::loadProfileFromFile(const juce::File& file) {
         if (child.hasType("param")) {
             juce::String paramId = child.getProperty(IDs::id).toString();
             float value = static_cast<float>(child.getProperty(IDs::value));
-            if (auto* param = apvts_.getParameter(paramId))
+            if (auto* param = apvts_.getParameter(paramId); param)
                 param->setValueNotifyingHost(param->convertTo0to1(value));
         } else if (child.hasType("tuning")) {
             juce::String sclData = child.getProperty("scl").toString();

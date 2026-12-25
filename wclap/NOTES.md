@@ -24,7 +24,7 @@ mono mode, tuning and saved states, rendered natively for Intel by the original 
 ## What doesn't
 
 - The original's 33 cartridges are missing: nobody states their licence. There is one with 32 times Dexed's own INIT VOICE. Load
-  your own `.syx` files with LOAD, which copies them into the user's folder.
+  your own `.syx` files with LOAD, which copies them into the user's folder. One with the name of another gets a free name.
 - Sending to a DX7 does nothing, and sysex from the host doesn't arrive: the kit has neither.
 - SHOW DIR does nothing, and files can't be dropped onto the editor.
 - Whether saved cartridges, profiles and settings survive a restart depends on the host giving the plugin a folder. The active
@@ -42,7 +42,7 @@ exchange beside parameters. In `source/`:
   Loading a cartridge and resetting the tuning take the callback lock.
 - **`DEXED_NO_EDITOR`:** the module is built without the editor, its images and its dialogs.
 - **Cartridge manager:** reads the folders from a timer if there are no threads.
-- **Bug of the original:** controller 127 was read behind the end of an array.
+- **Bugs of the original:** controller 127 was read behind the end of an array, a profile whose name starts with `~` was lost.
 
 ## Licences in the source tree
 
