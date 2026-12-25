@@ -995,7 +995,7 @@ void ParamDialog::loadProfileFromFile(const juce::File& file) {
         if (child.hasType("param")) {
             juce::String paramId = child.getProperty(IDs::id).toString();
             float value = static_cast<float>(child.getProperty(IDs::value));
-            if (auto* param = apvts_.getParameter(paramId); param)
+            if (auto* param = apvts_.getParameter(paramId); param && std::isfinite(value))
                 param->setValueNotifyingHost(param->convertTo0to1(value));
         } else if (child.hasType("tuning")) {
             juce::String sclData = child.getProperty("scl").toString();

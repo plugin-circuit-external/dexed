@@ -42,7 +42,8 @@ exchange beside parameters. In `source/`:
   Loading a cartridge and resetting the tuning take the callback lock.
 - **`DEXED_NO_EDITOR`:** the module is built without the editor, its images and its dialogs.
 - **Cartridge manager:** reads the folders from a timer if there are no threads.
-- **Bugs of the original:** controller 127 was read behind the end of an array, a profile whose name starts with `~` was lost.
+- **Bugs of the original:** controller 127 was read behind the end of an array, a profile whose name starts with `~` was lost, values
+  of a profile that are no numbers reached the sound.
 
 ## Licences in the source tree
 
