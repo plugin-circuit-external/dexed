@@ -64,7 +64,7 @@ public:
 };
 
 class CartManager : public Component, public Button::Listener, public DragAndDropContainer, public FileBrowserListener
-    , public ProgramListBoxListener, public KeyListener {
+    , public ProgramListBoxListener, public KeyListener, private Timer {
     std::unique_ptr<TextButton> newButton;
     std::unique_ptr<TextButton> loadButton;
     std::unique_ptr<TextButton> saveButton;
@@ -90,6 +90,7 @@ class CartManager : public Component, public Button::Listener, public DragAndDro
     DexedAudioProcessorEditor *mainWindow;
 
     void showSysexConfigMsg();
+    void timerCallback() override;
 
     std::vector<Component*> focusOrder;
 
@@ -108,6 +109,7 @@ public:
     void resetActiveSysex();
 
     void updateCartFilename();
+    void refreshCartridges();
 
     void resized() override;
 

@@ -143,7 +143,7 @@ bool SysexComm::isInputActive() {
 }
 
 bool SysexComm::isOutputActive() {
-    return true;
+    return JucePlugin_ProducesMidiOutput;
 }
 
 int SysexComm::getChl() {

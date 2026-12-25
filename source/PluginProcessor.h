@@ -100,6 +100,13 @@ class DexedAudioProcessor  : public AudioProcessor, public MidiInputCallback, pu
      */
     juce::Atomic<bool> refreshVoice { false };
 
+    /**
+     * Work for the start of the next block: a changed parameter can arrive on any thread,
+     * and what it asks for may neither allocate nor touch voices that are playing.
+     */
+    juce::Atomic<bool> panicRequested { false };
+    juce::Atomic<bool> monoModeChanged { false };
+
     bool normalizeDxVelocity;
     bool sendSysexChange;
     
@@ -155,6 +162,9 @@ public :
      * parameters and therefore don't refresh through parameter attachments.
      */
     juce::Atomic<bool> programChanged { false };
+
+    /** Counts the programs applied (selected, dumped or initialised), but not edits of one or loaded states. */
+    juce::Atomic<int> appliedPrograms { 0 };
 
     float vuSignal;
     double vuDecayFactor = 0.999361; // (for 48 kHz sampling rate)

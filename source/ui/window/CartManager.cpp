@@ -150,7 +150,8 @@ CartManager::CartManager(DexedAudioProcessorEditor *editor) : Component("CartMan
     // -------------------------
     syxFileFilter.reset(new SyxFileFilter());
     timeSliceThread.reset(new TimeSliceThread("Cartridge Directory Scanner"));
-    timeSliceThread->startThread();
+    if ( ! timeSliceThread->startThread() )
+        startTimer(50); // no threads here: the message thread reads the folders
 
     cartBrowserList.reset(new DirectoryContentsList(syxFileFilter.get(), *timeSliceThread.get()));
     cartBrowserList->setDirectory(cartDir, true, true);
@@ -213,6 +214,18 @@ CartManager::~CartManager() {
     timeSliceThread->stopThread(500);
     cartBrowser.reset(NULL);
     cartBrowserList.reset(NULL);
+}
+
+void CartManager::timerCallback() {
+    for (int i = timeSliceThread->getNumClients(); --i >= 0;) {
+        TimeSliceClient *client = timeSliceThread->getClient(i);
+        if ( client != nullptr && client->useTimeSlice() < 0 )
+            timeSliceThread->removeTimeSliceClient(client);
+    }
+}
+
+void CartManager::refreshCartridges() {
+    cartBrowserList->refresh();
 }
 
 std::unique_ptr<ComponentTraverser> CartManager::createKeyboardFocusTraverser() {

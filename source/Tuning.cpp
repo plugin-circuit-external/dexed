@@ -18,6 +18,7 @@ int DexedAudioProcessor::tuningTranspositionShift() {
 }
 
 void DexedAudioProcessor::resetTuning(std::shared_ptr<TuningState> t) {
+    const juce::ScopedLock lock(getCallbackLock()); // the voices are using the old one
     synthTuningState = t;
     synthTuningStateLast = t;
     for( int i=0; i<MAX_ACTIVE_NOTES; ++i )
@@ -31,6 +32,7 @@ void DexedAudioProcessor::retuneToStandard() {
     resetTuning(createStandardTuning());
 }
 
+#if ! DEXED_NO_EDITOR
 void DexedAudioProcessor::applySCLTuning() {
     tuningFileChooser = std::make_unique<FileChooser>( "Please select a scale (.scl) file.", File(), "*.scl" );
 
@@ -72,6 +74,7 @@ void DexedAudioProcessor::applySCLTuning() {
             applySCLTuning(s);
         });
 }
+#endif
 
 void DexedAudioProcessor::applySCLTuning(File s) {
     std::string sclcontents = s.loadFileAsString().toStdString();
@@ -103,6 +106,7 @@ void DexedAudioProcessor::applySCLTuning(std::string sclcontents) {
     }
 }
 
+#if ! DEXED_NO_EDITOR
 void DexedAudioProcessor::applyKBMMapping() {
     tuningFileChooser = std::make_unique<FileChooser>( "Please select a keyboard map (.kbm) file.", File(), "*.kbm" );
 
@@ -143,6 +147,7 @@ void DexedAudioProcessor::applyKBMMapping() {
             applyKBMMapping(s);
         });
 }
+#endif
 
 void DexedAudioProcessor::applyKBMMapping( File s ) {
     std::string kbmcontents = s.loadFileAsString().toStdString();

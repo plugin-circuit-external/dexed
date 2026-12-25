@@ -382,11 +382,4 @@ VuMeterOutput::VuMeterOutput() : VuMeterBase(6) {
     singleStripes = VuStripesSingleton::getInstance().getTricolorVuMeterStripes();
 }
 
-double VuMeterOutput::getDecayFactor(double sampleRate) {
-    constexpr double dBdrop = -40.0;    // a range of amplitude drop in dB
-    constexpr double fallingTime = 0.3; // falling time in seconds for the amplitude drop
-
-    return (float) exp(dBdrop / 10.0 * log(10.0) / (fallingTime * sampleRate));
-}
-
 //EOF

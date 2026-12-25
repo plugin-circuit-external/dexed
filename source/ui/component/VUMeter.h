@@ -270,7 +270,13 @@ public:
 
     VuMeterOutput();
 
-    static double getDecayFactor(double sampleRate);
+    // Here and not in VUMeter.cpp: the processor needs it also where there is no editor
+    static double getDecayFactor(double sampleRate) {
+        constexpr double dBdrop = -40.0;    // a range of amplitude drop in dB
+        constexpr double fallingTime = 0.3; // falling time in seconds for the amplitude drop
+
+        return (float) exp(dBdrop / 10.0 * log(10.0) / (fallingTime * sampleRate));
+    }
 };
 
 //EOF

@@ -22,7 +22,10 @@
 #include <bitset>
 
 #include "PluginProcessor.h"
-#include "ui/PluginEditor.h"
+#include "ui/component/VUMeter.h"
+#if ! DEXED_NO_EDITOR
+    #include "ui/PluginEditor.h"
+#endif
 #include "parameter/Model.h"
 
 #include "debugger/Logger.h"
@@ -196,6 +199,11 @@ void DexedAudioProcessor::processBlock(AudioSampleBuffer& buffer, MidiBuffer& mi
     int i;
 
     command.call(*this);
+
+    if ( panicRequested.compareAndSetBool(false, true) )
+        panic();
+    if ( monoModeChanged.compareAndSetBool(false, true) )
+        resetMonoMode();
 
     if ( refreshVoice.compareAndSetBool(false, true) ) {
         for(i=0;i < MAX_ACTIVE_NOTES;i++) {
@@ -550,12 +558,20 @@ const String DexedAudioProcessor::getName() const {
 
 //==============================================================================
 bool DexedAudioProcessor::hasEditor() const {
+#if DEXED_NO_EDITOR
+    return false;
+#else
     return true; // (change this to false if you choose to not supply an editor)
+#endif
 }
 
 AudioProcessorEditor* DexedAudioProcessor::createEditor() {
+#if DEXED_NO_EDITOR
+    return nullptr;
+#else
     AudioProcessorEditor* editor = new DexedAudioProcessorEditor (this);
     return editor;
+#endif
 }
 
 void DexedAudioProcessor::setZoomFactor(float factor) {
@@ -569,6 +585,7 @@ void DexedAudioProcessor::applyProgram(const Program &program) {
     lfo.reset(activeProgram.getParameters(IDs::lfoRate.pos));
     refreshVoice.set(true);
     programChanged.set(true);
+    ++appliedPrograms;
 }
 
 void dexed_trace(const char *source, const char *fmt, ...) {

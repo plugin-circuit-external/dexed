@@ -49,6 +49,13 @@ struct SCLAndKBMTuningState : public TuningState {
 
 };
 
+static void showError( const char *title, const std::exception &e )
+{
+#if ! DEXED_NO_EDITOR
+    juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::AlertIconType::WarningIcon, title, e.what(), "OK");
+#endif
+}
+
 std::shared_ptr<TuningState> createStandardTuning()
 {
     return std::make_shared<StandardTuning>();
@@ -60,10 +67,7 @@ std::shared_ptr<TuningState> createTuningFromSCLData( const std::string &scl )
     try {
         s = Tunings::parseSCLData(scl);
     } catch (const std::exception& e) {
-        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::AlertIconType::WarningIcon,
-            "Error parsing SCL data for SCL tuning",
-            e.what(),
-            "OK");
+        showError("Error parsing SCL data for SCL tuning", e);
         return nullptr;
     }
 
@@ -71,10 +75,7 @@ std::shared_ptr<TuningState> createTuningFromSCLData( const std::string &scl )
     try {
         res->tuning = Tunings::Tuning(s);
     } catch (const std::exception& e) {
-        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::AlertIconType::WarningIcon,
-            "Error creating tuning for SCL tuning",
-            e.what(),
-            "OK");
+        showError("Error creating tuning for SCL tuning", e);
         res = nullptr;
     }
 
@@ -87,10 +88,7 @@ std::shared_ptr<TuningState> createTuningFromKBMData( const std::string &kbm )
     try {
         k = Tunings::parseKBMData(kbm);        
     } catch (const std::exception& e) {
-        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::AlertIconType::WarningIcon,
-            "Error parsing KBM data for KBM tuning",
-            e.what(),
-            "OK");
+        showError("Error parsing KBM data for KBM tuning", e);
         return nullptr;
     }
 
@@ -98,10 +96,7 @@ std::shared_ptr<TuningState> createTuningFromKBMData( const std::string &kbm )
     try {
         res->tuning = Tunings::Tuning(k);
     } catch (const std::exception& e) {
-        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::AlertIconType::WarningIcon,
-            "Error creating tuning for KBM tuning",
-            e.what(),
-            "OK");
+        showError("Error creating tuning for KBM tuning", e);
         res = nullptr;
     }
 
@@ -114,10 +109,7 @@ std::shared_ptr<TuningState> createTuningFromSCLAndKBMData( const std::string &s
     try {
         s = Tunings::parseSCLData(sclData);
     } catch (const std::exception& e) {
-        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::AlertIconType::WarningIcon,
-            "Error parsing SCL data for SCL/KBM tuning",
-            e.what(),
-            "OK");
+        showError("Error parsing SCL data for SCL/KBM tuning", e);
         return nullptr;
     }
 
@@ -125,10 +117,7 @@ std::shared_ptr<TuningState> createTuningFromSCLAndKBMData( const std::string &s
     try {
         k = Tunings::parseKBMData(kbmData);        
     } catch (const std::exception& e) {
-        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::AlertIconType::WarningIcon,
-            "Error parsing KBM data for SCL/KBM tuning",
-            e.what(),
-            "OK");
+        showError("Error parsing KBM data for SCL/KBM tuning", e);
         return nullptr;
     }
     
@@ -136,10 +125,7 @@ std::shared_ptr<TuningState> createTuningFromSCLAndKBMData( const std::string &s
     try {
         res->tuning = Tunings::Tuning(s, k);
     } catch (const std::exception& e) {
-        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::AlertIconType::WarningIcon,
-            "Error creating tuning for SCL/KBM tuning",
-            e.what(),
-            "OK");
+        showError("Error creating tuning for SCL/KBM tuning", e);
         res = nullptr;
     }
     return res;

@@ -39,8 +39,12 @@ void Program::pushToParameters(const DexedApvts &apvts) const {
         }
     }
 
+    // Made once: a program change arrives on the audio thread
+    static const std::array<juce::String, 6> switchNames { IDs::on.op(0).name, IDs::on.op(1).name, IDs::on.op(2).name,
+                                                           IDs::on.op(3).name, IDs::on.op(4).name, IDs::on.op(5).name };
+
     for (int i=0;i<6;i++) {
-        juce::RangedAudioParameter *parameter = apvts.getParameter( IDs::on.op(i).name);
+        juce::RangedAudioParameter *parameter = apvts.getParameter(switchNames[i]);
         if ( parameter != nullptr ) {
             bool opOn =  data[155] & (1 << (5-i));
             parameter->beginChangeGesture();

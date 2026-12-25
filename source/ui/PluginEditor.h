@@ -64,6 +64,7 @@ public:
     virtual void comboBoxChanged (ComboBox* comboBoxThatHasChanged) override;
     void updateUI();
     void rebuildProgramCombobox();
+    void refreshCartridges() { cartManager.refreshCartridges(); }
     void loadCart(File file);
     void saveCart();
     void initProgram();

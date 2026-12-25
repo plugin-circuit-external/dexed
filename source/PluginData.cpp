@@ -27,6 +27,7 @@
 #include <fstream>
 
 void DexedAudioProcessor::loadCartridge(Cartridge &sysex) {
+    const juce::ScopedLock lock(getCallbackLock()); // a program change may be reading it
     currentCart = sysex;
     currentCart.getProgramNames(programNames);
     programChanged.set(true);
@@ -144,6 +145,7 @@ void DexedAudioProcessor::sendCurrentSysexCartridge() {
     }
 }
 
+#if ! DEXED_NO_EDITOR
 void DexedAudioProcessor::sendSysexCartridge(File cart) {
     if ( ! sysexComm.isOutputActive() )
         return;
@@ -168,6 +170,7 @@ void DexedAudioProcessor::sendSysexCartridge(File cart) {
     }
     sysexComm.send(MidiMessage(syx_data, sz));
 }
+#endif
 
 File DexedAudioProcessor::dexedAppDir;
 File DexedAudioProcessor::dexedCartDir;
@@ -218,8 +221,7 @@ void DexedAudioProcessor::resolvAppDir() {
         // Initial setup, we unzip the built-in cartridges
         dexedCartDir.createDirectory();
         File synprezFmDir = dexedCartDir.getChildFile("SynprezFM");
-        synprezFmDir.createDirectory();
-        
+
         MemoryInputStream *mis = new MemoryInputStream(BinaryData::builtin_pgm_zip, BinaryData::builtin_pgm_zipSize, false);
         ZipFile *builtin_pgm = new ZipFile(mis, true);
         
@@ -227,6 +229,7 @@ void DexedAudioProcessor::resolvAppDir() {
             if ( builtin_pgm->getEntry(i)->filename == "Dexed_01.syx" ) {
                 builtin_pgm->uncompressEntry(i, dexedCartDir);
             } else {
+                synprezFmDir.createDirectory();
                 builtin_pgm->uncompressEntry(i, synprezFmDir);
             }
         }

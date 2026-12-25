@@ -1,0 +1,34 @@
+title = "Dexed"
+description = "FM synthesizer modelled on the Yamaha DX7"
+authors = ["Pascal Gauthier"]
+license = "GPL-3.0-or-later"
+homepage = "https://asb2m10.github.io/dexed/"
+
+[upstream]
+repository = "https://github.com/asb2m10/dexed"
+commit = "c314161a25409519dcb9eb15011273f6f554dde1"
+changes = "Built for WebAssembly, with the editor as a separate web module, without the bundled cartridges and without sysex output."
+
+[[component]]
+name = "msfa (Music Synthesizer for Android)"
+license = "Apache-2.0"
+url = "https://github.com/google/music-synthesizer-for-android"
+copyright = ["Copyright 2012 Google Inc.", "Copyright 2013-2025 Pascal Gauthier", "Copyright 2019 Jean Pierre Cimalando"]
+paths = ["source/msfa", "source/engine/EngineMkI.h"]
+notice = ["kit:licenses/Apache-2.0.txt"]
+
+[[component]]
+name = "ValueTreeDebugger"
+license = "MIT"
+url = "https://github.com/jcredland/juce-toys"
+paths = ["source/debugger/ValueTreeDebugger.cpp", "source/debugger/ValueTreeDebugger.h"]
+notice = ["source/debugger/ValueTreeDebugger.h"]
+
+[[component]]
+name = "Noto Sans"
+kind = "font"
+license = "Apache-2.0"
+url = "https://github.com/notofonts"
+copyright = ["Copyright 2012 Google Inc. All Rights Reserved."]
+paths = ["assets/ui/NotoSans-Bold.ttf", "assets/ui/NotoSans-Regular.ttf"]
+notice = ["kit:licenses/Apache-2.0.txt"]

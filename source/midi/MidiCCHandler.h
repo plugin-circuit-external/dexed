@@ -3,10 +3,14 @@
 #include "parameter/DexedApvts.h"
 #include "parameter/Model.h"
 
-class MidiCCHandler : public juce::ValueTree::Listener {
+#include <atomic>
+
+class MidiCCHandler : public juce::ValueTree::Listener, private juce::Timer {
     DexedApvts &apvts;
-    std::array<juce::RangedAudioParameter*, 127> map;
-    juce::RangedAudioParameter *mapInProgress;
+    // Read by the audio thread, changed by the message thread
+    std::array<std::atomic<juce::RangedAudioParameter*>, 128> map;
+    std::atomic<juce::RangedAudioParameter*> mapInProgress;
+    std::atomic<int> learnedCC { -1 };
     juce::ValueTree vtConfig;
     std::function<void()> callback = [] {};
 
@@ -16,7 +20,8 @@ public:
         jassert(vtConfig.isValid());
         vtConfig.addListener(this);
         mapInProgress = nullptr;
-        map.fill(nullptr);
+        for (auto &parameter : map)
+            parameter = nullptr;
     }
 
     ~MidiCCHandler() {
@@ -29,13 +34,40 @@ public:
      * @param callback the UI callback on the mapping is done
      */
     void startMapping(juce::RangedAudioParameter *parameter, std::function<void()> callback) {
-        mapInProgress = parameter;
         this->callback = callback;
+        learnedCC = -1;
+        mapInProgress = parameter;
+        startTimer(50);
+    }
+
+    juce::RangedAudioParameter *getMappingInProgress() const {
+        return mapInProgress;
+    }
+
+    /**
+     * Maps the parameter that is waiting for a CC, on the message thread.
+     */
+    void finishMapping(int cc) {
+        juce::RangedAudioParameter *parameter = mapInProgress;
+        if ( parameter == nullptr )
+            return;
+
+        map[cc] = parameter;
+        removeMapping(cc);
+        juce::ValueTree ccConfig { { IDs::midiCCMapping }};
+        ccConfig.setProperty(IDs::midiCC, cc, nullptr);
+        ccConfig.setProperty(IDs::midiParameterName, parameter->getParameterID(), nullptr);
+        vtConfig.addChild(ccConfig, -1, nullptr);
+        mapInProgress = nullptr;
+        stopTimer();
+        juce::MessageManager::callAsync(callback);
+        callback = [] {};
     }
 
     void cancelMapping() {
         callback = [] {};
         mapInProgress = nullptr;
+        stopTimer();
     }
 
     void removeMapping(int cc) {
@@ -68,16 +100,9 @@ public:
      * @param value the midi of value of this CC midi event
      */
     void processControlChange(int cc, int value) {
-        if ( mapInProgress ) {
-            map[cc] = mapInProgress;
-            removeMapping(cc);
-            juce::ValueTree ccConfig { { IDs::midiCCMapping }};
-            ccConfig.setProperty(IDs::midiCC, cc, nullptr);
-            ccConfig.setProperty(IDs::midiParameterName, mapInProgress->getParameterID(), nullptr);
-            vtConfig.addChild(ccConfig, -1, nullptr);
-            mapInProgress = nullptr;
-            juce::MessageManager::callAsync(callback);
-            callback = [] {};
+        if ( mapInProgress != nullptr ) {
+            int none = -1;
+            learnedCC.compare_exchange_strong(none, cc); // the message thread does the rest
             return;
         }
 
@@ -115,5 +140,12 @@ public:
 
         int idx = childWhichHasBeenRemoved.getProperty(IDs::midiCC);
         map[idx] = nullptr;
+    }
+
+private:
+    void timerCallback() override {
+        int cc = learnedCC.exchange(-1);
+        if ( cc >= 0 )
+            finishMapping(cc);
     }
 };

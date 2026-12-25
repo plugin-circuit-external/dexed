@@ -95,9 +95,7 @@ void DexedAudioProcessor::mapParameters() {
     });
 
     parameters.mapTo(IDs::monoMode.name, [this](float newValue) {
-        command.push([](DexedAudioProcessor &proc) {
-            proc.resetMonoMode();
-        });
+        monoModeChanged.set(true);
     });
 
     // Modulation parameters - Wheel
@@ -260,7 +258,7 @@ void DexedAudioProcessor::setDxValue(int offset, int v) {
 
     // MIDDLE C (transpose)
     if (offset == 144)
-        panic();
+        panicRequested.set(true);
 
     if (!sendSysexChange)
         return;
