@@ -28,13 +28,30 @@ if(CIRCUIT_FORGE_VARIANT STREQUAL "editor")
 endif()
 circuit_forge_binary_data(BINARY_DATA BinaryData "${CARTRIDGES}" ${ASSETS})
 
+# Reading a line is from a gist without a licence in the original: wclap/shim/getline.h does it here, in a copy of the library
+set(TUNINGS "${CMAKE_CURRENT_BINARY_DIR}/tuning-library")
+foreach(header Tunings.h TuningsConcepts.h TuningsImpl.h)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ROOT}/libs/tuning-library/include/${header}")
+    file(READ "${ROOT}/libs/tuning-library/include/${header}" text)
+    if(header STREQUAL "TuningsImpl.h")
+        string(REPLACE "#include <math.h>\n" "#include <math.h>\n#include \"getline.h\"\n" text "${text}")
+        string(REPLACE "// Thank you to: https://gist.github.com/josephwb/df09e3a71679461fc104\ninline std::istream &getlineEndingIndependent(std::istream &is, std::string &t)\n{"
+            "#if 0\n{" text "${text}")
+        string(REPLACE "inline double locale_atof(" "#endif\ninline double locale_atof(" text "${text}")
+        if(NOT text MATCHES "getline\\.h.*#if 0.*#endif" OR text MATCHES "gist")
+            message(FATAL_ERROR "tuning-library is not the version this expects")
+        endif()
+    endif()
+    file(CONFIGURE OUTPUT "${TUNINGS}/${header}" CONTENT "${text}" @ONLY)
+endforeach()
+
 file(GLOB ENGINE "${SOURCE}/msfa/*.cc" "${SOURCE}/msfa/*.cpp" "${SOURCE}/core/*.cpp" "${SOURCE}/engine/*.cpp"
     "${SOURCE}/midi/*.cpp" "${SOURCE}/parameter/*.cpp" "${SOURCE}/*.cpp")
 add_library(dexed_engine OBJECT ${ENGINE} ${BINARY_DATA} midi_devices.cpp
     "${ROOT}/libs/MTS-ESP/Client/libMTSClient.cpp")
 target_include_directories(dexed_engine PUBLIC "${CMAKE_CURRENT_LIST_DIR}" "${CMAKE_CURRENT_LIST_DIR}/shim"
     "${CMAKE_CURRENT_LIST_DIR}/shim/JuceLibraryCode" "${CMAKE_CURRENT_BINARY_DIR}/generated" "${SOURCE}"
-    "${ROOT}/libs/MTS-ESP/Client" "${ROOT}/libs/tuning-library/include" "${ROOT}/libs/surgesynthteam_tuningui")
+    "${ROOT}/libs/MTS-ESP/Client" "${TUNINGS}" "${ROOT}/libs/surgesynthteam_tuningui")
 target_compile_definitions(dexed_engine PUBLIC DEXED_ID=${PROJECT_VERSION}
     $<$<NOT:$<STREQUAL:${CIRCUIT_FORGE_VARIANT},editor>>:DEXED_NO_EDITOR=1>)
 target_compile_options(dexed_engine PUBLIC -w -fwrapv) # the oscillators' phases are integers that overflow

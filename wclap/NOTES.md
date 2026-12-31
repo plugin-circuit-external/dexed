@@ -48,5 +48,7 @@ exchange beside parameters. In `source/`:
 ## Licences in the source tree
 
 - `builtin_pgm.zip` (cartridges) has no licence and isn't in the bundle.
+- tuning-library reads the lines of tuning files with a function from a gist without a licence. It isn't in the bundle:
+  `wclap/shim/getline.h` is written anew, and `CMakeLists.txt` puts it into a copy of the library.
 - msfa and Noto Sans are Apache 2.0. The OPL engine and the filter are GPL-3.0 or later like Dexed itself.
 - The artwork by AZur Studio has no licence of its own; it is part of the GPL repository.
